@@ -1,0 +1,268 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Aplikasi Sandi Morse</title>
+    <style>
+        * {
+            box-sizing: border-box;
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+        }
+        body {
+            background: #121212;
+            color: #ffffff;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            min-height: 100vh;
+            margin: 0;
+            padding: 20px;
+        }
+        .container {
+            background: #1e1e1e;
+            padding: 30px;
+            border-radius: 12px;
+            box-shadow: 0 8px 24px rgba(0,0,0,0.5);
+            width: 100%;
+            max-width: 500px;
+            text-align: center;
+        }
+        h2, h3 {
+            color: #00adb5;
+            margin-top: 0;
+        }
+        input, textarea {
+            width: 100%;
+            padding: 12px;
+            margin: 10px 0;
+            border: 1px solid #333;
+            border-radius: 6px;
+            background: #2d2d2d;
+            color: #fff;
+            font-size: 16px;
+        }
+        textarea {
+            resize: vertical;
+            height: 80px;
+        }
+        button {
+            width: 100%;
+            background: #00adb5;
+            color: #fff;
+            border: none;
+            padding: 12px;
+            font-size: 16px;
+            font-weight: bold;
+            border-radius: 6px;
+            cursor: pointer;
+            transition: background 0.2s;
+            margin-bottom: 10px;
+        }
+        button:hover {
+            background: #007a80;
+        }
+        .btn-copy {
+            background: #393e46;
+            margin-top: 5px;
+        }
+        .btn-copy:hover {
+            background: #222831;
+        }
+        .result-box {
+            background: #252525;
+            padding: 15px;
+            border-radius: 6px;
+            border-left: 5px solid #00adb5;
+            text-align: left;
+            margin-top: 10px;
+            word-break: break-all;
+            min-height: 40px;
+        }
+        .section {
+            margin-top: 30px;
+            padding-top: 20px;
+            border-top: 1px solid #333;
+        }
+        /* Loading Spinner */
+        .spinner {
+            border: 4px solid rgba(255,255,255,0.1);
+            width: 50px;
+            height: 50px;
+            border-radius: 50%;
+            border-left-color: #00adb5;
+            animation: spin 1s linear infinite;
+            margin: 20px auto;
+        }
+        @keyframes spin {
+            0% { transform: rotate(0deg); }
+            100% { transform: rotate(360deg); }
+        }
+        /* Kamus Morse */
+        .kamus-grid {
+            display: grid;
+            grid-template-columns: repeat(4, 1fr);
+            gap: 5px;
+            margin-top: 15px;
+            background: #252525;
+            padding: 10px;
+            border-radius: 6px;
+            font-family: monospace;
+            font-size: 14px;
+        }
+        .kamus-item {
+            padding: 5px;
+            background: #2d2d2d;
+            border-radius: 4px;
+        }
+        .hidden {
+            display: none;
+        }
+    </style>
+</head>
+<body>
+
+    <div id="page-password" class="container">
+        <h2>Masukan Password</h2>
+        <input type="password" id="input-password" placeholder="Ketik password di sini...">
+        <button onclick="cekPassword()">Masuk</button>
+        <p id="pesan-salah" style="color: #ff4444; font-size: 14px; margin-top: 5px;" class="hidden">Password salah! Coba lagi.</p>
+    </div>
+
+    <div id="page-loading" class="container hidden">
+        <h2>Tolong ditunggu</h2>
+        <div class="spinner"></div>
+        <p style="color: #888;">Sedang memuat sistem morse...</p>
+    </div>
+
+    <div id="page-utama" class="container hidden">
+        
+        <div>
+            <h2>Translate Sandi Morse</h2>
+            <p style="font-size: 13px; color: #888; margin: -5px 0 10px 0;">Gunakan spasi untuk pemisah antar huruf, dan '/' untuk antar kata</p>
+            <textarea id="morse-ke-teks-input" placeholder="Contoh: -... ... -.- / -- --- .-. ... ."></textarea>
+            <button onclick="translateKeTeks()">Ubah</button>
+            <div class="result-box" id="Hasil-teks">Hasil terjemahan akan muncul di sini...</div>
+            <button class="btn-copy" onclick="salinTeks('Hasil-teks')">Salin Hasil</button>
+        </div>
+
+        <div class="section">
+            <h3>Buat Sandi Morse</h3>
+            <textarea id="teks-ke-morse-input" placeholder="Masukkan teks biasa di sini..."></textarea>
+            <button onclick="translateKeMorse()">Buat</button>
+            <div class="result-box" id="Hasil-morse">Sandi morse akan muncul di sini...</div>
+            <button class="btn-copy" onclick="salinTeks('Hasil-morse')">Salin Morse</button>
+        </div>
+
+        <div class="section">
+            <button onclick="toggleKamus()" style="background: #393e46;">Lihat Arti Sandi Morse (A-Z & 0-9)</button>
+            <div id="kamus-morse" class="kamus-grid hidden">
+                </div>
+        </div>
+
+    </div>
+
+    <script>
+        // Data Kamus Morse Resmi
+        const morseCode = {
+            'A': '.-', 'B': '-...', 'C': '-.-.', 'D': '-..', 'E': '.', 'F': '..-.', 'G': '--.', 'H': '....',
+            'I': '..', 'J': '.---', 'K': '-.-', 'L': '.-..', 'M': '--', 'N': '-.', 'O': '---', 'P': '.--.',
+            'Q': '--.-', 'R': '.-.', 'S': '...', 'T': '-', 'U': '..-', 'V': '...-', 'W': '.--', 'X': '-..-',
+            'Y': '-.--', 'Z': '--..',
+            '1': '.----', '2': '..---', '3': '...--', '4': '....-', '5': '.....',
+            '6': '-....', '7': '--...', '8': '---..', '9': '----.', '0': '-----'
+        };
+
+        // Balikan Kamus untuk translate dari Morse ke Teks
+        const decodeMorse = {};
+        for (let key in morseCode) {
+            decodeMorse[morseCode[key]] = key;
+        }
+
+        // 1. Fungsi Cek Password
+        function cekPassword() {
+            const input = document.getElementById('input-password').value;
+            if (input === "bsk morse") {
+                document.getElementById('page-password').classList.add('hidden');
+                document.getElementById('page-loading').classList.remove('hidden');
+                
+                // Loading 10 Detik (10000 milidetik)
+                setTimeout(function() {
+                    document.getElementById('page-loading').classList.add('hidden');
+                    document.getElementById('page-utama').classList.remove('hidden');
+                    buatTampilanKamus();
+                }, 10000);
+            } else {
+                document.getElementById('pesan-salah').classList.remove('hidden');
+            }
+        }
+
+        // 2. Fungsi Translate Morse ke Teks
+        function translateKeTeks() {
+            const input = document.getElementById('morse-ke-teks-input').value.trim();
+            if(!input) return;
+            
+            // Memisah kata yang dibatasi oleh '/'
+            const kataMorse = input.split('/');
+            let hasil = [];
+
+            kataMorse.forEach(kata => {
+                // Memisah huruf yang dibatasi oleh spasi
+                const hurufMorse = kata.trim().split(/\s+/);
+                let kataTerjemahan = '';
+                hurufMorse.forEach(huruf => {
+                    if (decodeMorse[huruf]) {
+                        kataTerjemahan += decodeMorse[huruf];
+                    }
+                });
+                if(kataTerjemahan) hasil.push(kataTerjemahan);
+            });
+
+            document.getElementById('Hasil-teks').innerText = hasil.join(' ');
+        }
+
+        // 3. Fungsi Buat Teks ke Morse
+        function translateKeMorse() {
+            const input = document.getElementById('teks-ke-morse-input').value.toUpperCase();
+            let hasil = [];
+
+            for (let i = 0; i < input.length; i++) {
+                let karakter = input[i];
+                if (karakter === ' ') {
+                    hasil.push('/'); // Pembatas antar kata
+                } else if (morseCode[karakter]) {
+                    hasil.push(morseCode[karakter]);
+                }
+            }
+
+            document.getElementById('Hasil-morse').innerText = hasil.join(' ');
+        }
+
+        // 4. Fungsi Salin Teks ke Clipboard
+        function salinTeks(idElemen) {
+            const teks = document.getElementById(idElemen).innerText;
+            if (teks && teks !== "Hasil terjemahan akan muncul di sini..." && teks !== "Sandi morse akan muncul di sini...") {
+                navigator.clipboard.writeText(teks);
+                alert("Teks berhasil disalin!");
+            } else {
+                alert("Tidak ada teks yang bisa disalin.");
+            }
+        }
+
+        // 5. Fitur Tampilkan/Sembunyikan Kamus
+        function toggleKamus() {
+            const kamus = document.getElementById('kamus-morse');
+            kamus.classList.toggle('hidden');
+        }
+
+        // Generate tampilan daftar A-Z & 0-9
+        function buatTampilanKamus() {
+            const containerKamus = document.getElementById('kamus-morse');
+            containerKamus.innerHTML = '';
+            for (let kunci in morseCode) {
+                containerKamus.innerHTML += `<div class="kamus-item"><strong>${kunci}</strong>: ${morseCode[kunci]}</div>`;
+            }
+        }
+    </script>
+</body>
+</html>
